@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro – Minha Agenda</title>
+  <style>
+    :root {
+      --primary: hsl(250, 70%, 55%);
+      --bg: linear-gradient(135deg, hsl(255, 85%, 98%), hsl(260, 85%, 94%));
+      --glass: rgba(255,255,255,0.2);
+      --text: #2d2b55;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,Helvetica,Arial,sans-serif; }
+    body { min-height:100vh; background:var(--bg); display:flex; justify-content:center; align-items:center; }
+    .card { backdrop-filter:blur(12px); background:var(--glass); border-radius:24px; padding:2rem 2.5rem; box-shadow:0 8px 32px rgba(0,0,0,0.12); width:320px; color:var(--text); }
+    h2 { font-size:1.8rem; margin-bottom:1.5rem; text-align:center; }
+    .field { margin-bottom:1rem; }
+    .field label { display:block; margin-bottom:.4rem; font-size:.9rem; }
+    .field input { width:100%; padding:.6rem 1rem; border:1px solid rgba(0,0,0,.12); border-radius:8px; background:rgba(255,255,255,.6); font-size:1rem; }
+    .field input:focus { outline:none; border-color:var(--primary); background:#fff; }
+    .btn { width:100%; padding:.7rem; margin-top:.5rem; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:1rem; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.15); transition:transform .1s; }
+    .btn:active { transform:scale(0.98); }
+    .link { margin-top:1rem; text-align:center; font-size:.9rem; }
+    .link a { color:var(--primary); text-decoration:none; }
+    .error { color:#e11d48; font-size:.85rem; margin-top:.3rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Criar Conta</h2>
+    <div class="field">
+      <label for="regEmail">E‑mail</label>
+      <input type="email" id="regEmail" placeholder="exemplo@dominio.com" />
+    </div>
+    <div class="field">
+      <label for="regPwd">Senha</label>
+      <input type="password" id="regPwd" placeholder="••••••••" />
+    </div>
+    <button class="btn" onclick="register()">Cadastrar</button>
+    <div class="error" id="regError"></div>
+    <div class="link">Já tem conta? <a href="login.html">Entrar</a></div>
+  </div>
+  <script>
+    function register(){
+      const email=document.getElementById('regEmail').value.trim();
+      const pwd=document.getElementById('regPwd').value;
+      const err=document.getElementById('regError');
+      err.textContent='';
+      if(!email||!pwd){ err.textContent='Preencha todos os campos.'; return; }
+      const users=JSON.parse(localStorage.getItem('users')||'[]');
+      if(users.find(u=>u.email===email)) { err.textContent='E‑mail já cadastrado.'; return; }
+      users.push({email:email, pwd:pwd});
+      localStorage.setItem('users',JSON.stringify(users));
+      // opcional: login automático
+      localStorage.setItem('loggedInUser',email);
+      alert('Conta criada com sucesso!');
+      window.location.href='minha-agenda%20(4).html';
+    }
+  </script>
+</body>
+</html>

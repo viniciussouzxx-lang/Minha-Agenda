@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – Minha Agenda</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+      :root {
+        --primary: hsl(250, 70%, 55%);
+        --bg-light: linear-gradient(135deg, hsl(255, 85%, 98%), hsl(260, 85%, 94%));
+        --bg-dark: linear-gradient(135deg, hsl(250, 30%, 15%), hsl(260, 30%, 20%));
+        --glass: rgba(255,255,255,0.2);
+        --text-light: #2d2b55;
+        --text-dark: #e0e0ff;
+      }
+      * { box-sizing:border-box; margin:0; padding:0; font-family:'Inter', -apple-system, Helvetica, Arial, sans-serif; }
+      body {
+        min-height:100vh;
+        background: var(--bg-light);
+        display:flex; justify-content:center; align-items:center;
+        transition:background .4s;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: var(--bg-dark); color: var(--text-dark); }
+        .card { background: rgba(0,0,0,0.25); color: var(--text-dark); }
+      }
+      .card {
+        backdrop-filter: blur(12px);
+        background: var(--glass);
+        border-radius: 24px;
+        padding: 2rem 2.5rem;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+        width: 340px;
+        color: var(--text-light);
+        animation: fadeIn 0.6s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity:0; transform:translateY(20px); }
+        to { opacity:1; transform:none; }
+      }
+      h2 { font-size:1.9rem; margin-bottom:1.5rem; text-align:center; font-weight:600; }
+      .field { margin-bottom:1rem; }
+      .field label { display:block; font-size:.9rem; margin-bottom:.4rem; font-weight:600; }
+      .field input {
+        width:100%;
+        padding:.6rem 1rem;
+        border:1px solid rgba(0,0,0,0.12);
+        border-radius:8px;
+        background:rgba(255,255,255,0.6);
+        font-size:1rem;
+        transition:border-color .2s, background .2s;
+      }
+      .field input:focus {
+        outline:none;
+        border-color: var(--primary);
+        background:#fff;
+      }
+      .btn {
+        width:100%;
+        padding:.7rem;
+        margin-top:.5rem;
+        background: var(--primary);
+        color:#fff;
+        border:none;
+        border-radius:8px;
+        font-size:1rem;
+        cursor:pointer;
+        box-shadow:0 4px 12px rgba(0,0,0,0.15);
+        transition:transform .1s, background .2s;
+      }
+      .btn:hover { background:hsl(250,70%,45%); }
+      .btn:active { transform:scale(0.98); }
+      .link { margin-top:1rem; text-align:center; font-size:.9rem; }
+      .link a { color: var(--primary); text-decoration:none; }
+      .error { color:#e11d48; font-size:.85rem; margin-top:.3rem; }
+    </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Entrar</h2>
+    <div class="field">
+      <label for="email">E‑mail</label>
+      <input type="email" id="email" placeholder="exemplo@dominio.com" />
+    </div>
+    <div class="field">
+      <label for="pwd">Senha</label>
+      <input type="password" id="pwd" placeholder="••••••••" />
+    </div>
+    <button class="btn" onclick="login()">Login</button>
+    <div class="error" id="loginError"></div>
+    <div class="link">Não tem conta? <a href="register.html">Criar conta</a></div>
+  </div>
+  <script>
+    function login(){
+      const email=document.getElementById('email').value.trim();
+      const pwd=document.getElementById('pwd').value;
+      const err=document.getElementById('loginError');
+      err.textContent='';
+      if(!email||!pwd){ err.textContent='Preencha todos os campos.'; return; }
+      const users=JSON.parse(localStorage.getItem('users')||'[]');
+      const u=users.find(u=>u.email===email);
+      if(!u||u.pwd!==pwd){ err.textContent='E‑mail ou senha inválidos.'; return; }
+      alert('Login bem‑sucedido!');
+      // armazenar usuário logado
+      localStorage.setItem('loggedInUser', email);
+      // redirecionar para agenda principal
+      window.location.href='minha-agenda%20(4).html';
+    }
+  </script>
+</body>
+</html>
