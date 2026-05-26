@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<title>Minha Agenda</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  background: #f0f2ff;
+  color: #2d2b55;
+  font-family: -apple-system, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+}
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* TOPBAR */
+.topbar {
+  background: #ffffff;
+  border-bottom: 1px solid rgba(124,109,250,0.15);
+  padding: 52px 20px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+  box-shadow: 0 1px 8px rgba(124,109,250,0.08);
+}
+.topbar h1 { font-size: 22px; font-weight: 700; color: #2d2b55; }
+.topbar small { font-size: 12px; color: #8884b0; display: block; margin-top: 2px; }
+.fab {
+  width: 44px; height: 44px; border-radius: 22px;
+  background: #7c6dfa; border: none; color: #fff;
+  font-size: 30px; line-height: 44px; text-align: center;
+  cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 3px 12px rgba(124,109,250,0.35);
+}
+
+/* SCROLL */
+.body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* MONTH NAV */
+.month-nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 10px; }
+.mnav-btn {
+  background: #ffffff; border: 1px solid rgba(124,109,250,0.2);
+  border-radius: 10px; width: 38px; height: 38px;
+  color: #7c6dfa; font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.month-name { font-size: 17px; font-weight: 600; color: #2d2b55; text-transform: capitalize; }
+
+/* CALENDAR */
+.cal { padding: 0 12px; }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+.wd { text-align: center; font-size: 11px; font-weight: 600; color: #aaa8cc; padding: 4px 0; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.day {
+  border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 6px 2px 4px;
+  cursor: pointer;
+  min-height: 46px;
+}
+.day.other { opacity: 0.3; cursor: default; }
+.day.has-ev { background: rgba(124,109,250,0.08); }
+.day.sel { background: rgba(124,109,250,0.15); border: 1px solid #7c6dfa; }
+.day-n {
+  width: 28px; height: 28px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 400; color: #2d2b55;
+}
+.day.today .day-n { background: #7c6dfa; color: #fff; font-weight: 700; }
+.day.other .day-n { color: #aaa8cc; }
+.pips { display: flex; gap: 2px; margin-top: 3px; justify-content: center; }
+.pip { width: 5px; height: 5px; border-radius: 3px; }
+
+/* EVENTS */
+.sec-lbl { font-size: 11px; font-weight: 600; color: #aaa8cc; text-transform: uppercase; letter-spacing: 0.8px; padding: 16px 20px 8px; }
+.ev-list { padding: 0 14px 30px; display: flex; flex-direction: column; gap: 10px; }
+
+.ev-card {
+  background: #ffffff; border: 1px solid rgba(124,109,250,0.12);
+  border-radius: 14px; padding: 13px 14px;
+  display: flex; align-items: flex-start; gap: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: opacity 0.3s;
+}
+.ev-card.done {
+  background: #f6fff6;
+  border-color: rgba(74,222,128,0.25);
+  opacity: 0.75;
+}
+.ev-card.done .ev-name { text-decoration: line-through; color: #aaa8cc; }
+.ev-card.done .ev-bar { opacity: 0.35; }
+
+.ev-bar { width: 3px; border-radius: 2px; flex-shrink: 0; align-self: stretch; min-height: 36px; }
+.ev-info { flex: 1; min-width: 0; }
+.ev-name { font-size: 15px; font-weight: 600; color: #2d2b55; }
+.ev-time { font-size: 12px; color: #8884b0; margin-top: 3px; }
+.ev-loc  { font-size: 12px; color: #8884b0; margin-top: 1px; }
+.ev-desc { font-size: 12px; color: #aaa8cc; margin-top: 3px; }
+.ev-badge { display: inline-block; background: rgba(124,109,250,0.1); color: #7c6dfa; font-size: 11px; padding: 2px 8px; border-radius: 6px; margin-top: 6px; }
+.ev-badge.done-badge { background: rgba(74,222,128,0.12); color: #22c55e; }
+
+/* snooze row below badges */
+.snooze-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.snooze-row select {
+  background: #f5f4ff; border: 1px solid rgba(124,109,250,0.2);
+  border-radius: 8px; padding: 5px 8px; font-size: 12px;
+  color: #2d2b55; -webkit-appearance: none; outline: none;
+  font-family: -apple-system, Helvetica, sans-serif;
+}
+.snooze-btn {
+  background: #7c6dfa; color: #fff; border: none;
+  border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+  cursor: pointer; font-family: -apple-system, Helvetica, sans-serif;
+}
+.snooze-btn:active { opacity: 0.8; }
+
+.ev-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+.ev-check {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #d4d0f7; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px; flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+.ev-check.checked { background: #4ade80; border-color: #4ade80; }
+.ev-edit { background: none; border: none; color: #7c6dfa; font-size: 17px; cursor: pointer; padding: 2px 4px; line-height: 1; }
+.ev-del  { background: none; border: none; color: #ccc9e8; font-size: 22px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.ev-del:hover { color: #f87171; }
+.ev-edit:hover { color: #4f3fdb; }
+.empty { text-align: center; color: #aaa8cc; font-size: 14px; padding: 36px 20px; line-height: 1.7; }
+
+/* MODAL */
+.backdrop {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(80,70,140,0.35); z-index: 100;
+  display: flex; align-items: flex-end;
+  visibility: hidden; opacity: 0;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+.backdrop.open { visibility: visible; opacity: 1; }
+.sheet {
+  background: #ffffff; border-radius: 22px 22px 0 0;
+  width: 100%; max-height: 88vh; overflow-y: auto;
+  padding: 0 20px 40px;
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+  box-shadow: 0 -4px 30px rgba(124,109,250,0.15);
+}
+.backdrop.open .sheet { transform: translateY(0); }
+.handle { width: 36px; height: 4px; background: #ddd9f8; border-radius: 2px; margin: 14px auto 18px; }
+.sheet h2 { font-size: 20px; font-weight: 700; margin-bottom: 18px; color: #2d2b55; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; font-weight: 600; color: #8884b0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.field input, .field select, .field textarea {
+  width: 100%; background: #f5f4ff;
+  border: 1px solid rgba(124,109,250,0.2);
+  border-radius: 12px; padding: 13px 14px;
+  font-size: 16px; color: #2d2b55;
+  font-family: -apple-system, Helvetica, sans-serif;
+  -webkit-appearance: none; outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: #7c6dfa; background: #f0eeff;
+}
+.field select { padding-right: 36px; }
+.field textarea { min-height: 68px; resize: none; }
+.btn-save {
+  width: 100%; background: #7c6dfa; color: #fff; border: none;
+  border-radius: 14px; padding: 16px; font-size: 16px; font-weight: 700;
+  font-family: -apple-system, Helvetica, sans-serif; cursor: pointer; margin-top: 4px;
+  box-shadow: 0 4px 14px rgba(124,109,250,0.3);
+}
+.btn-save:active { opacity: 0.85; }
+
+/* ALERT */
+.alert-wrap {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(80,70,140,0.5); z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0.3s;
+}
+.alert-wrap.show { visibility: visible; opacity: 1; }
+.alert-box {
+  background: #ffffff; border: 1px solid rgba(124,109,250,0.3);
+  border-radius: 22px; padding: 30px 22px; text-align: center; max-width: 310px; width: 100%;
+  box-shadow: 0 8px 40px rgba(124,109,250,0.2);
+}
+.alert-icon { font-size: 48px; margin-bottom: 10px; }
+.alert-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: #2d2b55; }
+.alert-msg { font-size: 14px; color: #8884b0; margin-bottom: 22px; line-height: 1.6; white-space: pre-line; }
+.alert-ok { background: #7c6dfa; color: #fff; border: none; border-radius: 12px; padding: 14px 36px; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: #2d2b55; border: 1px solid rgba(124,109,250,0.2);
+  color: #fff; padding: 11px 18px; border-radius: 12px;
+  font-size: 13px; z-index: 500; opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap; max-width: 86vw; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <h1>Minha Agenda</h1>
+      <small id="todayLbl"></small>
+    </div>
+    <button class="fab" onclick="openModal()">+</button>
+  </div>
+  <div class="body">
+    <div class="month-nav">
+      <button class="mnav-btn" onclick="changeMonth(-1)">&#8249;</button>
+      <div class="month-name" id="monthName"></div>
+      <button class="mnav-btn" onclick="changeMonth(1)">&#8250;</button>
+    </div>
+    <div class="cal">
+      <div class="weekdays">
+        <div class="wd">D</div><div class="wd">S</div><div class="wd">T</div>
+        <div class="wd">Q</div><div class="wd">Q</div><div class="wd">S</div><div class="wd">S</div>
+      </div>
+      <div class="days" id="daysGrid"></div>
+    </div>
+    <div class="sec-lbl" id="secLbl">Eventos do mês</div>
+    <div class="ev-list" id="evList"></div>
+  </div>
+</div>
+
+<!-- Modal novo/editar -->
+<div class="backdrop" id="backdrop">
+  <div class="sheet" id="sheet">
+    <div class="handle"></div>
+    <h2 id="modalTitle">Novo evento</h2>
+    <div class="field">
+      <label>Nome do evento</label>
+      <input type="text" id="iName" placeholder="Ex: Consulta médica" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Data e hora</label>
+      <input type="datetime-local" id="iDate">
+    </div>
+    <div class="field">
+      <label>Local</label>
+      <input type="text" id="iLocal" placeholder="Ex: Clínica, Online..." autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Descrição (opcional)</label>
+      <textarea id="iDesc" placeholder="Detalhes..."></textarea>
+    </div>
+    <div class="field">
+      <label>Lembrete</label>
+      <select id="iAlert">
+        <option value="0">No horário do evento</option>
+        <option value="5">5 minutos antes</option>
+        <option value="10" selected>10 minutos antes</option>
+        <option value="15">15 minutos antes</option>
+        <option value="30">30 minutos antes</option>
+        <option value="60">1 hora antes</option>
+        <option value="1440">1 dia antes</option>
+      </select>
+    </div>
+    <button class="btn-save" id="btnSave" onclick="saveEvent()">Salvar evento</button>
+  </div>
+</div>
+
+<!-- Alert lembrete -->
+<div class="alert-wrap" id="alertWrap">
+  <div class="alert-box">
+    <div class="alert-icon">&#128276;</div>
+    <div class="alert-title" id="alertTitle"></div>
+    <div class="alert-msg" id="alertMsg"></div>
+    <button class="alert-ok" onclick="document.getElementById('alertWrap').classList.remove('show')">OK, entendi!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var evs = [];
+var cur = new Date();
+var sel = null;
+var tmrs = [];
+var editingId = null;
+var COLORS = ['#7c6dfa','#4ade80','#f87171','#fbbf24','#60a5fa','#f472b6','#34d399','#fb923c'];
+
+function p2(n) { return n < 10 ? '0'+n : ''+n; }
+
+function loadEvs() {
+  try { evs = JSON.parse(localStorage.getItem('ag4') || '[]'); } catch(e) { evs = []; }
+}
+function saveEvs() {
+  try { localStorage.setItem('ag4', JSON.stringify(evs)); } catch(e) {}
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 3200);
+}
+
+function playSound() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var ctx = new AC();
+    var freqs = [523, 659, 784, 1047];
+    for (var i = 0; i < freqs.length; i++) {
+      (function(freq, delay) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = freq; o.type = 'sine';
+        g.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.35);
+        o.start(ctx.currentTime + delay);
+        o.stop(ctx.currentTime + delay + 0.4);
+      })(freqs[i], i * 0.2);
+    }
+  } catch(e) {}
+}
+
+function fireAlert(ev) {
+  var am = parseInt(ev.alertMin) || 0;
+  var msg = am === 0 ? 'Está começando agora!' : (am < 60 ? 'Em ' + am + ' minutos' : 'Em ' + (am/60) + ' hora(s)');
+  if (ev.local) msg += '\n📍 ' + ev.local;
+  document.getElementById('alertTitle').textContent = ev.name;
+  document.getElementById('alertMsg').textContent = msg;
+  document.getElementById('alertWrap').classList.add('show');
+  playSound();
+  if (window.Notification && Notification.permission === 'granted') {
+    try { new Notification('📅 ' + ev.name, { body: msg }); } catch(e) {}
+  }
+}
+
+function scheduleAlerts() {
+  for (var i = 0; i < tmrs.length; i++) clearTimeout(tmrs[i]);
+  tmrs = [];
+  var now = Date.now();
+  for (var j = 0; j < evs.length; j++) {
+    (function(ev) {
+      if (ev.done) return; // não alarma eventos resolvidos
+      var base = ev.snoozeUntil ? new Date(ev.snoozeUntil).getTime() : new Date(ev.datetime).getTime() - (parseInt(ev.alertMin)||0)*60000;
+      var t = base - now;
+      if (t > 0 && t < 7*24*3600*1000) {
+        tmrs.push(setTimeout(function() { fireAlert(ev); }, t));
+      }
+    })(evs[j]);
+  }
+}
+
+/* ── Marcar como resolvido ─────────────────────────── */
+function toggleDone(id) {
+  for (var i = 0; i < evs.length; i++) {
+    if (evs[i].id === id) {
+      evs[i].done = !evs[i].done;
+      if (evs[i].done) evs[i].snoozeUntil = null; // limpa soneca ao resolver
+      break;
+    }
+  }
+  saveEvs(); scheduleAlerts(); renderEvents(); renderCalendar();
+  showToast(evs.find(function(e){return e.id===id;}).done ? '✅ Marcado como resolvido!' : '↩️ Reaberto');
+}
+
+/* ── Reagendar (soneca) ────────────────────────────── */
+function snoozeEvent(id, mins) {
+  mins = parseInt(mins);
+  if (!mins || mins <= 0) { showToast('Escolha um tempo válido'); return; }
+  var until = new Date(Date.now() + mins * 60000);
+  for (var i = 0; i < evs.length; i++) {
+    if (evs[i].id === id) {
+      evs[i].snoozeUntil = until.toISOString();
+      evs[i].done = false;
+      break;
+    }
+  }
+  saveEvs(); scheduleAlerts(); renderEvents();
+  var txt = mins >= 60 ? (mins/60) + 'h' : mins + ' min';
+  showToast('⏰ Lembrete em ' + txt + '!');
+}
+
+/* ── Calendário ────────────────────────────────────── */
+function renderCalendar() {
+  var y = cur.getFullYear(), m = cur.getMonth();
+  var mNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('monthName').textContent = mNames[m] + ' ' + y;
+
+  var today = new Date();
+  var ty = today.getFullYear(), tm = today.getMonth(), td = today.getDate();
+  var firstDay = new Date(y, m, 1).getDay();
+  var daysInMonth = new Date(y, m+1, 0).getDate();
+  var prevTotal = new Date(y, m, 0).getDate();
+  var grid = document.getElementById('daysGrid');
+  grid.innerHTML = '';
+
+  for (var i = 0; i < firstDay; i++) {
+    var cell = document.createElement('div'); cell.className = 'day other';
+    var n = document.createElement('div'); n.className = 'day-n';
+    n.textContent = prevTotal - firstDay + 1 + i;
+    cell.appendChild(n); grid.appendChild(cell);
+  }
+
+  for (var d = 1; d <= daysInMonth; d++) {
+    var ds = y + '-' + p2(m+1) + '-' + p2(d);
+    var dayEvs = evs.filter(function(e){ return e.datetime && e.datetime.indexOf(ds)===0; });
+    var cell = document.createElement('div');
+    cell.className = 'day';
+    if (dayEvs.length) cell.className += ' has-ev';
+    if (sel === ds) cell.className += ' sel';
+    if (y===ty && m===tm && d===td) cell.className += ' today';
+
+    var n = document.createElement('div'); n.className = 'day-n'; n.textContent = d;
+    cell.appendChild(n);
+
+    if (dayEvs.length > 0) {
+      var prow = document.createElement('div'); prow.className = 'pips';
+      var max = Math.min(dayEvs.length, 3);
+      for (var p = 0; p < max; p++) {
+        var pip = document.createElement('div'); pip.className = 'pip';
+        pip.style.background = dayEvs[p].done ? '#4ade80' : (dayEvs[p].color || '#7c6dfa');
+        prow.appendChild(pip);
+      }
+      cell.appendChild(prow);
+    }
+
+    (function(dateStr) {
+      cell.onclick = function() {
+        sel = (sel === dateStr) ? null : dateStr;
+        renderCalendar(); renderEvents();
+      };
+    })(ds);
+    grid.appendChild(cell);
+  }
+
+  var total = firstDay + daysInMonth;
+  var rem = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (var nd = 1; nd <= rem; nd++) {
+    var cell2 = document.createElement('div'); cell2.className = 'day other';
+    var n2 = document.createElement('div'); n2.className = 'day-n'; n2.textContent = nd;
+    cell2.appendChild(n2); grid.appendChild(cell2);
+  }
+}
+
+/* ── Lista de eventos ──────────────────────────────── */
+function renderEvents() {
+  var list = document.getElementById('evList');
+  var lbl  = document.getElementById('secLbl');
+  var y = cur.getFullYear(), m = cur.getMonth();
+  var filtered = [], labelTxt = '';
+
+  if (sel) {
+    filtered = evs.filter(function(e){ return e.datetime && e.datetime.indexOf(sel)===0; });
+    var parts = sel.split('-');
+    var dt = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+    var wdays = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+    var months = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    labelTxt = wdays[dt.getDay()] + ', ' + dt.getDate() + ' de ' + months[dt.getMonth()];
+  } else {
+    var prefix = y + '-' + p2(m+1);
+    filtered = evs.filter(function(e){ return e.datetime && e.datetime.indexOf(prefix)===0; });
+    labelTxt = 'Eventos do mês';
+  }
+
+  lbl.textContent = labelTxt;
+  filtered.sort(function(a,b){ return a.datetime > b.datetime ? 1 : -1; });
+  list.innerHTML = '';
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhum evento ainda.<br>Toque em <b>+</b> para adicionar!</div>';
+    return;
+  }
+
+  for (var k = 0; k < filtered.length; k++) {
+    (function(ev) {
+      var dt = new Date(ev.datetime);
+      var wdays2 = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+      var months2 = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+      var dStr = wdays2[dt.getDay()] + ' ' + dt.getDate() + ' ' + months2[dt.getMonth()];
+      var tStr = p2(dt.getHours()) + ':' + p2(dt.getMinutes());
+      var am = parseInt(ev.alertMin) || 0;
+      var albl = am===0 ? 'no horário' : am>=60 ? (am/60)+'h antes' : am+'min antes';
+
+      /* card */
+      var card = document.createElement('div');
+      card.className = 'ev-card' + (ev.done ? ' done' : '');
+
+      /* barra lateral colorida */
+      var bar = document.createElement('div');
+      bar.className = 'ev-bar';
+      bar.style.background = ev.color || '#7c6dfa';
+      card.appendChild(bar);
+
+      /* info */
+      var info = document.createElement('div');
+      info.className = 'ev-info';
+
+      var snoozeInfo = '';
+      if (ev.snoozeUntil && !ev.done) {
+        var su = new Date(ev.snoozeUntil);
+        snoozeInfo = '<div style="font-size:11px;color:#fb923c;margin-top:4px;">⏰ Lembrar às ' + p2(su.getHours()) + ':' + p2(su.getMinutes()) + '</div>';
+      }
+
+      info.innerHTML =
+        '<div class="ev-name">' + ev.name + '</div>' +
+        '<div class="ev-time">📅 ' + dStr + ' &nbsp; ⏰ ' + tStr + '</div>' +
+        (ev.local ? '<div class="ev-loc">📍 ' + ev.local + '</div>' : '') +
+        (ev.desc  ? '<div class="ev-desc">' + ev.desc + '</div>' : '') +
+        '<span class="ev-badge' + (ev.done ? ' done-badge' : '') + '">' + (ev.done ? '✅ Resolvido' : '🔔 ' + albl) + '</span>' +
+        snoozeInfo;
+
+      /* linha de soneca — só aparece se NÃO estiver resolvido */
+      if (!ev.done) {
+        var snRow = document.createElement('div');
+        snRow.className = 'snooze-row';
+
+        var snSel = document.createElement('select');
+        snSel.id = 'snooze-' + ev.id;
+        snSel.innerHTML =
+          '<option value="">Lembrar daqui a...</option>' +
+          '<option value="5">5 minutos</option>' +
+          '<option value="10">10 minutos</option>' +
+          '<option value="15">15 minutos</option>' +
+          '<option value="30">30 minutos</option>' +
+          '<option value="60">1 hora</option>' +
+          '<option value="120">2 horas</option>' +
+          '<option value="240">4 horas</option>' +
+          '<option value="480">8 horas</option>' +
+          '<option value="1440">1 dia</option>';
+
+        var snBtn = document.createElement('button');
+        snBtn.className = 'snooze-btn';
+        snBtn.textContent = 'Reagendar';
+        (function(evId) {
+          snBtn.onclick = function() {
+            var sel2 = document.getElementById('snooze-' + evId);
+            snoozeEvent(evId, sel2.value);
+          };
+        })(ev.id);
+
+        snRow.appendChild(snSel);
+        snRow.appendChild(snBtn);
+        info.appendChild(snRow);
+      }
+
+      card.appendChild(info);
+
+      /* coluna de ações: checkbox ✓, editar ✏️, deletar × */
+      var actions = document.createElement('div');
+      actions.className = 'ev-actions';
+
+      var chk = document.createElement('div');
+      chk.className = 'ev-check' + (ev.done ? ' checked' : '');
+      chk.title = ev.done ? 'Reabrir' : 'Marcar como resolvido';
+      chk.textContent = ev.done ? '✓' : '';
+      (function(evId) {
+        chk.onclick = function() { toggleDone(evId); };
+      })(ev.id);
+
+      var edit = document.createElement('button');
+      edit.className = 'ev-edit';
+      edit.title = 'Editar';
+      edit.textContent = '✏️';
+      (function(evId) {
+        edit.onclick = function() { openEditModal(evId); };
+      })(ev.id);
+
+      var del = document.createElement('button');
+      del.className = 'ev-del';
+      del.textContent = '×';
+      (function(evId, evName) {
+        del.onclick = function() {
+          if (confirm('Remover "' + evName + '"?')) {
+            evs = evs.filter(function(e){ return e.id !== evId; });
+            saveEvs(); scheduleAlerts(); renderCalendar(); renderEvents();
+            showToast('Evento removido');
+          }
+        };
+      })(ev.id, ev.name);
+
+      actions.appendChild(chk);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      card.appendChild(actions);
+      list.appendChild(card);
+    })(filtered[k]);
+  }
+}
+
+/* ── Modal novo ────────────────────────────────────── */
+function openModal() {
+  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Novo evento';
+  document.getElementById('btnSave').textContent = 'Salvar evento';
+  document.getElementById('iName').value = '';
+  document.getElementById('iLocal').value = '';
+  document.getElementById('iDesc').value = '';
+  document.getElementById('iAlert').value = '10';
+  var now = new Date();
+  var base = sel || (now.getFullYear() + '-' + p2(now.getMonth()+1) + '-' + p2(now.getDate()));
+  document.getElementById('iDate').value = base + 'T' + p2(now.getHours()) + ':' + p2(now.getMinutes());
+  document.getElementById('backdrop').classList.add('open');
+}
+
+/* ── Modal editar ──────────────────────────────────── */
+function openEditModal(id) {
+  var ev = evs.find(function(e){ return e.id === id; });
+  if (!ev) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Editar evento';
+  document.getElementById('btnSave').textContent = 'Salvar alterações';
+  document.getElementById('iName').value = ev.name || '';
+  document.getElementById('iDate').value = ev.datetime || '';
+  document.getElementById('iLocal').value = ev.local || '';
+  document.getElementById('iDesc').value = ev.desc || '';
+  document.getElementById('iAlert').value = ev.alertMin || '10';
+  document.getElementById('backdrop').classList.add('open');
+}
+
+document.getElementById('backdrop').addEventListener('click', function(e) {
+  if (e.target === this) { this.classList.remove('open'); editingId = null; }
+});
+
+/* ── Salvar evento ─────────────────────────────────── */
+function saveEvent() {
+  var name = document.getElementById('iName').value.trim();
+  var datetime = document.getElementById('iDate').value;
+  var local = document.getElementById('iLocal').value.trim();
+  var desc = document.getElementById('iDesc').value.trim();
+  var alertMin = document.getElementById('iAlert').value;
+  if (!name) { showToast('Digite o nome do evento'); return; }
+  if (!datetime) { showToast('Escolha a data e hora'); return; }
+
+  if (editingId !== null) {
+    var ev = evs.find(function(e){ return e.id === editingId; });
+    if (ev) {
+      ev.name = name; ev.datetime = datetime; ev.local = local;
+      ev.desc = desc; ev.alertMin = alertMin; ev.snoozeUntil = null;
+    }
+    editingId = null;
+    saveEvs(); scheduleAlerts();
+    document.getElementById('backdrop').classList.remove('open');
+    renderCalendar(); renderEvents();
+    showToast('✅ Evento atualizado!');
+  } else {
+    var newEv = {
+      id: Date.now(), name: name, datetime: datetime, local: local,
+      desc: desc, alertMin: alertMin, done: false, snoozeUntil: null,
+      color: COLORS[evs.length % COLORS.length]
+    };
+    evs.push(newEv);
+    saveEvs(); scheduleAlerts();
+    document.getElementById('backdrop').classList.remove('open');
+    renderCalendar(); renderEvents();
+    var am = parseInt(alertMin);
+    showToast('✅ Salvo! Alerta: ' + (am===0?'no horário':am>=60?(am/60)+'h antes':am+'min antes'));
+  }
+}
+
+function changeMonth(dir) {
+  cur = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+  sel = null; renderCalendar(); renderEvents();
+}
+
+/* ── Init ──────────────────────────────────────────── */
+loadEvs();
+var now = new Date();
+var wdFull = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+var mFull  = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+document.getElementById('todayLbl').textContent = wdFull[now.getDay()] + ', ' + now.getDate() + ' de ' + mFull[now.getMonth()];
+renderCalendar(); renderEvents(); scheduleAlerts();
+</script>
+</body>
+</html>
